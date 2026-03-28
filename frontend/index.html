@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeadFlow AI — Lead Qualification Dashboard</title>
+  <meta name="description" content="AI-powered lead qualification and personalized outreach system" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-body:      #090b10;
+      --bg-surface:   #11141c;
+      --bg-card:      #161b26;
+      --bg-hover:     #1c2232;
+      --border:       #232a3b;
+      --border-light: #2d3650;
+      --text:         #e4e7ef;
+      --text-dim:     #8892a8;
+      --text-muted:   #5c6478;
+
+      --accent:       #4f8ef7;
+      --accent-soft:  rgba(79,142,247,.12);
+      --accent-glow:  rgba(79,142,247,.25);
+
+      --hot:          #ef4444;
+      --hot-soft:     rgba(239,68,68,.10);
+      --warm:         #f59e0b;
+      --warm-soft:    rgba(245,158,11,.10);
+      --cold:         #64748b;
+      --cold-soft:    rgba(100,116,139,.10);
+
+      --green:        #22c55e;
+      --green-soft:   rgba(34,197,94,.10);
+      --red:          #f87171;
+      --red-soft:     rgba(248,113,113,.10);
+      --orange:       #fb923c;
+      --orange-soft:  rgba(251,146,60,.10);
+
+      --radius-sm:    6px;
+      --radius:       10px;
+      --radius-lg:    14px;
+      --shadow:       0 2px 16px rgba(0,0,0,.35);
+      --shadow-lg:    0 8px 40px rgba(0,0,0,.55);
+      --transition:   .18s ease;
+    }
+
+    html { font-size: 15px; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-body);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ═══ HEADER ═════════════════════════════════════════════════ */
+    header {
+      padding: 16px 28px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+    .brand h1 span { color: var(--accent); }
+    .brand-tagline { font-size: 12px; color: var(--text-muted); display: none; }
+    @media(min-width:640px) { .brand-tagline { display: block; } }
+
+    .header-right { display: flex; align-items: center; gap: 14px; }
+    .mode-badge {
+      font-size: 11px; font-weight: 600;
+      padding: 3px 10px; border-radius: 20px;
+      text-transform: uppercase; letter-spacing: .05em;
+    }
+    .mode-badge.sim   { background: var(--orange-soft); color: var(--orange); }
+    .mode-badge.live   { background: var(--green-soft); color: var(--green); }
+    .header-status {
+      font-size: 12px; display: flex; align-items: center; gap: 6px; color: var(--text-dim);
+    }
+    .header-status .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 6px var(--green);
+    }
+
+    /* ═══ LAYOUT ═════════════════════════════════════════════════ */
+    main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 60px; }
+
+    /* ═══ CONTROLS ════════════════════════════════════════════════ */
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; align-items: center; }
+    .upload-group { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 240px; }
+    .upload-label {
+      display: flex; align-items: center; gap: 7px; padding: 8px 16px;
+      background: var(--accent-soft); border: 1px dashed rgba(79,142,247,.35);
+      border-radius: var(--radius); cursor: pointer; font-size: 13px; font-weight: 600;
+      color: var(--accent); transition: background var(--transition), border-color var(--transition); white-space: nowrap;
+    }
+    .upload-label:hover { background: var(--accent-glow); border-color: var(--accent); }
+    .upload-label svg { flex-shrink: 0; }
+    #csv-file { display: none; }
+    #file-name { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+
+    .btn {
+      padding: 8px 18px; border: none; border-radius: var(--radius); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all var(--transition); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn:disabled { opacity: .4; cursor: not-allowed; pointer-events: none; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #6366f1); color: #fff; box-shadow: 0 2px 10px rgba(79,142,247,.2); }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 4px 20px rgba(79,142,247,.35); }
+    .btn-danger  { background: var(--red-soft); color: var(--red); border: 1px solid rgba(248,113,113,.2); }
+    .btn-danger:hover:not(:disabled) { background: rgba(248,113,113,.18); }
+    .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--border-light); color: var(--text); background: var(--bg-hover); }
+
+    /* ═══ TOAST ═══════════════════════════════════════════════════ */
+    #toast { font-size: 13px; padding: 10px 16px; border-radius: var(--radius); display: none; margin-bottom: 18px; border: 1px solid transparent; animation: slideDown .25s ease; }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+    #toast.info  { display: block; background: var(--accent-soft); color: var(--accent); border-color: rgba(79,142,247,.2); }
+    #toast.ok    { display: block; background: var(--green-soft); color: var(--green); border-color: rgba(34,197,94,.2); }
+    #toast.error { display: block; background: var(--red-soft); color: var(--red); border-color: rgba(248,113,113,.2); }
+
+    /* ═══ METRICS ═════════════════════════════════════════════════ */
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .metric-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;
+      transition: border-color var(--transition), background var(--transition); cursor: pointer;
+    }
+    .metric-card:hover { border-color: var(--border-light); }
+    .metric-card.active { background: var(--bg-hover); border-color: var(--accent); }
+    .metric-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+    .metric-value { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+    .metric-card.total .metric-value  { color: var(--accent); }
+    .metric-card.hot   .metric-value  { color: var(--hot); }
+    .metric-card.warm  .metric-value  { color: var(--warm); }
+    .metric-card.cold  .metric-value  { color: var(--cold); }
+    .metric-card.err   .metric-value  { color: var(--red); }
+    .metric-card.total { border-left: 3px solid var(--accent); }
+    .metric-card.hot   { border-left: 3px solid var(--hot); }
+    .metric-card.warm  { border-left: 3px solid var(--warm); }
+    .metric-card.cold  { border-left: 3px solid var(--cold); }
+    .metric-card.err   { border-left: 3px solid var(--red); }
+
+    /* ═══ TABLE ═══════════════════════════════════════════════════ */
+    .table-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); }
+    .table-header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .table-header h2 { font-size: 14px; font-weight: 600; color: var(--text-dim); }
+    .table-header-right { display: flex; align-items: center; gap: 8px; }
+    .table-count { font-size: 12px; background: var(--accent-soft); color: var(--accent); padding: 2px 10px; border-radius: 20px; font-weight: 600; }
+    .filter-tag {
+      font-size: 11px; padding: 3px 10px; border-radius: 14px; font-weight: 600;
+      background: var(--accent-soft); color: var(--accent); display: none; align-items: center; gap: 4px; cursor: pointer;
+    }
+    .filter-tag.visible { display: inline-flex; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      text-align: left; padding: 10px 16px; color: var(--text-muted); font-weight: 600; font-size: 11px;
+      text-transform: uppercase; letter-spacing: .07em; border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,.15); white-space: nowrap; cursor: pointer; user-select: none; transition: color var(--transition);
+    }
+    thead th:hover { color: var(--text-dim); }
+    thead th.sorted { color: var(--accent); }
+    thead th .sort-arrow { font-size: 10px; margin-left: 4px; }
+    tbody tr { border-bottom: 1px solid rgba(35,42,59,.5); cursor: pointer; transition: background var(--transition); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-hover); }
+    tbody td { padding: 11px 16px; white-space: nowrap; }
+
+    .score-cell { display: flex; align-items: center; gap: 10px; }
+    .score-num  { font-weight: 700; min-width: 26px; font-variant-numeric: tabular-nums; }
+    .score-track { flex: 1; min-width: 50px; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .score-fill { height: 100%; border-radius: 3px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+    .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+    .badge.hot  { background: var(--hot-soft);  color: var(--hot);  } .badge.hot::before  { background: var(--hot); }
+    .badge.warm { background: var(--warm-soft); color: var(--warm); } .badge.warm::before { background: var(--warm); }
+    .badge.cold { background: var(--cold-soft); color: var(--cold); } .badge.cold::before { background: var(--cold); }
+    .no-data { color: var(--text-muted); font-size: 11px; font-style: italic; }
+
+    .empty { text-align: center; padding: 50px 20px; color: var(--text-muted); }
+    .empty-icon { font-size: 36px; margin-bottom: 10px; opacity: .6; }
+    .empty p { font-size: 14px; line-height: 1.5; }
+
+    /* ═══ DRAWER ══════════════════════════════════════════════════ */
+    .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(4px); z-index: 200; opacity: 0; pointer-events: none; transition: opacity .22s; }
+    .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed; top: 0; right: 0; width: 480px; max-width: 96vw; height: 100%; z-index: 201;
+      background: var(--bg-surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-lg);
+      overflow-y: auto; transform: translateX(100%); transition: transform .28s cubic-bezier(.4,0,.2,1);
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-top { padding: 20px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; position: sticky; top: 0; background: var(--bg-surface); z-index: 1; }
+    .drawer-name { font-size: 17px; font-weight: 700; }
+    .drawer-sub  { font-size: 12px; color: var(--text-dim); margin-top: 3px; }
+    .close-btn { background: var(--bg-hover); border: 1px solid var(--border); color: var(--text-dim); width: 30px; height: 30px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all var(--transition); }
+    .close-btn:hover { color: var(--text); background: var(--border); }
+
+    .drawer-body { padding: 20px 22px; }
+    .section { margin-bottom: 22px; }
+    .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--text-muted); margin-bottom: 10px; }
+
+    .score-hero { display: flex; align-items: center; gap: 16px; }
+    .score-big { font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -1px; }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .info-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+    .info-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .08em; }
+    .info-value { font-size: 13px; font-weight: 600; margin-top: 2px; word-break: break-word; }
+
+    .reason-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; font-size: 13px; line-height: 1.6; color: var(--text); }
+
+    .email-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .email-subject { padding: 12px 16px; font-weight: 600; font-size: 13px; border-bottom: 1px solid var(--border); background: rgba(0,0,0,.1); display: flex; align-items: center; gap: 8px; }
+    .email-body { padding: 14px 16px; font-size: 13px; line-height: 1.75; white-space: pre-wrap; color: var(--text-dim); }
+
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.2); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media(max-width:640px) {
+      .controls { gap: 8px; }
+      .btn { padding: 7px 12px; font-size: 12px; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .metric-value { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      <div>
+        <h1>Lead<span>Flow</span> AI</h1>
+        <div class="brand-tagline">AI-powered lead qualification &amp; outreach</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="mode-badge sim" id="mode-badge">Simulation</span>
+      <div class="header-status"><div class="dot"></div> <span id="h-status">Ready</span></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Controls -->
+    <div class="controls">
+      <div class="upload-group">
+        <label class="upload-label" for="csv-file">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Choose CSV
+        </label>
+        <input type="file" id="csv-file" accept=".csv" />
+        <span id="file-name">No file</span>
+      </div>
+      <button class="btn btn-primary" id="btn-upload" disabled>Upload</button>
+      <button class="btn btn-primary" id="btn-process" disabled><span id="process-text">⚡ Process All</span></button>
+      <button class="btn btn-danger"  id="btn-retry" style="display:none">🔄 Retry Errors</button>
+      <button class="btn btn-ghost"   id="btn-refresh">↻ Refresh</button>
+      <button class="btn btn-ghost"   id="btn-export">⬇ Export</button>
+    </div>
+
+    <div id="toast"></div>
+
+    <!-- Metrics (clickable for filtering) -->
+    <div class="metrics" id="metrics" style="display:none">
+      <div class="metric-card total" data-filter="">
+        <div class="metric-label">📊 Total</div>
+        <div class="metric-value" id="m-total">0</div>
+      </div>
+      <div class="metric-card hot" data-filter="hot">
+        <div class="metric-label">🔥 Hot</div>
+        <div class="metric-value" id="m-hot">0</div>
+      </div>
+      <div class="metric-card warm" data-filter="warm">
+        <div class="metric-label">☀️ Warm</div>
+        <div class="metric-value" id="m-warm">0</div>
+      </div>
+      <div class="metric-card cold" data-filter="cold">
+        <div class="metric-label">❄️ Cold</div>
+        <div class="metric-value" id="m-cold">0</div>
+      </div>
+      <div class="metric-card err" data-filter="error" id="mc-err" style="display:none">
+        <div class="metric-label">⚠️ Errors</div>
+        <div class="metric-value" id="m-err">0</div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <div class="table-header">
+        <h2>Lead Pipeline</h2>
+        <div class="table-header-right">
+          <span class="filter-tag" id="filter-tag"><span id="filter-label"></span> ✕</span>
+          <span class="table-count" id="table-count">0 leads</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-key="name">Name <span class="sort-arrow"></span></th>
+              <th data-key="company">Company <span class="sort-arrow"></span></th>
+              <th data-key="role">Role <span class="sort-arrow"></span></th>
+              <th data-key="industry">Industry <span class="sort-arrow"></span></th>
+              <th data-key="score">Score <span class="sort-arrow"></span></th>
+              <th data-key="category">Category <span class="sort-arrow"></span></th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="6"><div class="empty"><div class="empty-icon">📋</div><p>Upload a CSV to get started</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Drawer -->
+  <div class="drawer-overlay" id="overlay"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-label="Lead details">
+    <div class="drawer-top">
+      <div><div class="drawer-name" id="d-name"></div><div class="drawer-sub" id="d-sub"></div></div>
+      <button class="close-btn" id="close-drawer" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body" id="d-body"></div>
+  </aside>
+
+  <script>
+    const API = '';
+
+    /* ── state ────────────────────────────────────────────── */
+    let leads = [];
+    let sortKey = 'score';
+    let sortAsc = false;
+    let activeFilter = '';  // '' = all, 'hot', 'warm', 'cold'
+    let selectedFile = null;
+
+    /* ── DOM ──────────────────────────────────────────────── */
+    const $ = id => document.getElementById(id);
+    const csvInput    = $('csv-file');
+    const fileLabel   = $('file-name');
+    const btnUpload   = $('btn-upload');
+    const btnProcess  = $('btn-process');
+    const processText = $('process-text');
+    const btnRetry    = $('btn-retry');
+    const btnRefresh  = $('btn-refresh');
+    const btnExport   = $('btn-export');
+    const toast       = $('toast');
+    const metricsEl   = $('metrics');
+    const tableCount  = $('table-count');
+    const tbody       = $('tbody');
+    const overlay     = $('overlay');
+    const drawer      = $('drawer');
+    const filterTag   = $('filter-tag');
+    const filterLabel = $('filter-label');
+
+    /* ── helpers ──────────────────────────────────────────── */
+    function esc(s) { const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
+    function showToast(msg, type = 'info') { toast.textContent = msg; toast.className = type; }
+    function clearToast() { toast.className = ''; toast.textContent = ''; }
+    function scoreColor(s) { return s >= 70 ? 'var(--hot)' : s >= 40 ? 'var(--warm)' : 'var(--cold)'; }
+    function setStatus(t) { $('h-status').textContent = t; }
+
+    /* ── mode badge ──────────────────────────────────────── */
+    async function loadConfig() {
+      try {
+        const res = await fetch(`${API}/config`);
+        if (!res.ok) return;
+        const cfg = await res.json();
+        const badge = $('mode-badge');
+        if (cfg.mode === 'openai') {
+          badge.textContent = 'Live AI';
+          badge.className = 'mode-badge live';
+        } else {
+          badge.textContent = 'Simulation';
+          badge.className = 'mode-badge sim';
+        }
+      } catch (e) {}
+    }
+
+    /* ── file picker ─────────────────────────────────────── */
+    csvInput.addEventListener('change', () => {
+      selectedFile = csvInput.files[0] || null;
+      fileLabel.textContent = selectedFile ? selectedFile.name : 'No file';
+      btnUpload.disabled = !selectedFile;
+    });
+
+    /* ── upload ───────────────────────────────────────────── */
+    btnUpload.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      btnUpload.disabled = true;
+      showToast('Uploading…', 'info');
+      try {
+        const fd = new FormData();
+        fd.append('file', selectedFile);
+        const res = await fetch(`${API}/upload`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Upload failed');
+        let msg = `✓ ${data.message}`;
+        showToast(msg, 'ok');
+        csvInput.value = '';
+        selectedFile = null;
+        fileLabel.textContent = 'No file';
+        await loadAll();
+      } catch (err) {
+        showToast(`✗ ${err.message}`, 'error');
+      } finally {
+        btnUpload.disabled = !selectedFile;
+      }
+    });
+
+    /* ── process ──────────────────────────────────────────── */
+    btnProcess.addEventListener('click', async () => {
+      btnProcess.disabled = true;
+      processText.innerHTML = '<span class="spinner"></span> Processing…';
+      setStatus('Processing leads…');
+      showToast('Scoring and generating outreach messages…', 'info');
+      try {
+        const res = await fetch(`${API}/process`, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Processing failed');
+        const hasErr = data.errors?.length;
+        showToast(hasErr ? `⚠ ${data.message} — ${data.errors.length} error(s)` : `✓ ${data.message}`, hasErr ? 'error' : 'ok');
+        await loadAll();
+      } catch (err) {
+        showToast(`✗ ${err.message}`, 'error');
+      } finally {
+        processText.textContent = '⚡ Process All';
+        btnProcess.disabled = false;
+        setStatus('Ready');
+      }
+    });
+
+    /* ── retry errors ────────────────────────────────────── */
+    btnRetry.addEventListener('click', async () => {
+      btnRetry.disabled = true;
+      showToast('Retrying failed leads…', 'info');
+      try {
+        const res = await fetch(`${API}/retry-errors`, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Retry failed');
+        showToast(`✓ ${data.message}`, 'ok');
+        await loadAll();
+      } catch (err) {
+        showToast(`✗ ${err.message}`, 'error');
+      } finally {
+        btnRetry.disabled = false;
+      }
+    });
+
+    /* ── refresh / export ────────────────────────────────── */
+    btnRefresh.addEventListener('click', () => { clearToast(); loadAll(); });
+    btnExport.addEventListener('click', () => { window.location.href = `${API}/export`; });
+
+    /* ── load everything ─────────────────────────────────── */
+    async function loadAll() {
+      await Promise.all([loadMetrics(), loadLeads()]);
+    }
+
+    async function loadMetrics() {
+      try {
+        const res = await fetch(`${API}/metrics`);
+        if (!res.ok) return;
+        const m = await res.json();
+        if (m.total === 0) { metricsEl.style.display = 'none'; return; }
+        metricsEl.style.display = 'grid';
+        $('m-total').textContent = m.total;
+        $('m-hot').textContent   = m.hot;
+        $('m-warm').textContent  = m.warm;
+        $('m-cold').textContent  = m.cold;
+        if (m.errors > 0) {
+          $('mc-err').style.display = 'flex';
+          $('m-err').textContent = m.errors;
+          btnRetry.style.display = '';
+        } else {
+          $('mc-err').style.display = 'none';
+          btnRetry.style.display = 'none';
+        }
+        btnProcess.disabled = false;
+      } catch (e) {}
+    }
+
+    async function loadLeads() {
+      try {
+        const url = activeFilter ? `${API}/leads?category=${activeFilter}` : `${API}/leads`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Failed to load');
+        leads = await res.json();
+        renderTable();
+      } catch (err) {
+        showToast(`✗ ${err.message}`, 'error');
+      }
+    }
+
+    /* ── metric card click → filter ──────────────────────── */
+    document.querySelectorAll('.metric-card[data-filter]').forEach(card => {
+      card.addEventListener('click', () => {
+        const f = card.dataset.filter;
+        if (activeFilter === f || f === '') {
+          activeFilter = '';
+          document.querySelectorAll('.metric-card').forEach(c => c.classList.remove('active'));
+          filterTag.classList.remove('visible');
+        } else {
+          activeFilter = f;
+          document.querySelectorAll('.metric-card').forEach(c => c.classList.remove('active'));
+          card.classList.add('active');
+          filterLabel.textContent = f.charAt(0).toUpperCase() + f.slice(1);
+          filterTag.classList.add('visible');
+        }
+        loadLeads();
+      });
+    });
+    filterTag.addEventListener('click', () => {
+      activeFilter = '';
+      document.querySelectorAll('.metric-card').forEach(c => c.classList.remove('active'));
+      filterTag.classList.remove('visible');
+      loadLeads();
+    });
+
+    /* ── table rendering ─────────────────────────────────── */
+    function renderTable() {
+      tableCount.textContent = `${leads.length} lead${leads.length !== 1 ? 's' : ''}`;
+      if (!leads.length) {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty"><div class="empty-icon">${activeFilter ? '🔍' : '📋'}</div><p>${activeFilter ? 'No ' + activeFilter + ' leads found' : 'Upload a CSV to get started'}</p></div></td></tr>`;
+        return;
+      }
+
+      const sorted = [...leads].sort((a, b) => {
+        let va, vb;
+        if (sortKey === 'score') { va = a.result?.score ?? -1; vb = b.result?.score ?? -1; }
+        else if (sortKey === 'category') { const o = { hot: 3, warm: 2, cold: 1 }; va = o[a.result?.category] ?? 0; vb = o[b.result?.category] ?? 0; }
+        else { va = (a.lead[sortKey] || '').toLowerCase(); vb = (b.lead[sortKey] || '').toLowerCase(); }
+        return va < vb ? (sortAsc ? -1 : 1) : va > vb ? (sortAsc ? 1 : -1) : 0;
+      });
+
+      tbody.innerHTML = sorted.map(({ lead, result }) => {
+        const s = result?.score;
+        const c = result?.category;
+        const status = result?.status;
+        const scoreHtml = s != null && status === 'processed'
+          ? `<div class="score-cell"><span class="score-num" style="color:${scoreColor(s)}">${s}</span><div class="score-track"><div class="score-fill" style="width:${s}%;background:${scoreColor(s)}"></div></div></div>`
+          : status === 'error' ? '<span class="no-data" style="color:var(--red)">error</span>'
+          : status === 'processing' ? '<span class="no-data">processing…</span>'
+          : '<span class="no-data">pending</span>';
+        const catHtml = c && status === 'processed' ? `<span class="badge ${c}">${c}</span>` : '<span class="no-data">—</span>';
+        return `<tr data-id="${lead.id}"><td><strong>${esc(lead.name)}</strong></td><td>${esc(lead.company)}</td><td>${esc(lead.role)}</td><td>${esc(lead.industry)}</td><td>${scoreHtml}</td><td>${catHtml}</td></tr>`;
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+        tr.addEventListener('click', () => openDrawer(+tr.dataset.id));
+      });
+
+      document.querySelectorAll('thead th').forEach(th => {
+        const key = th.dataset.key;
+        th.classList.toggle('sorted', key === sortKey);
+        th.querySelector('.sort-arrow').textContent = key === sortKey ? (sortAsc ? '▲' : '▼') : '';
+      });
+    }
+
+    /* ── sorting ──────────────────────────────────────────── */
+    document.querySelectorAll('thead th[data-key]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.key;
+        if (sortKey === key) sortAsc = !sortAsc;
+        else { sortKey = key; sortAsc = true; }
+        renderTable();
+      });
+    });
+
+    /* ── drawer ───────────────────────────────────────────── */
+    function openDrawer(id) {
+      drawer.classList.add('open');
+      overlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      $('d-name').textContent = '';
+      $('d-sub').textContent = '';
+      $('d-body').innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:40px 0">Loading…</p>';
+
+      fetch(`${API}/leads/${id}`)
+        .then(r => { if (!r.ok) throw new Error('Not found'); return r.json(); })
+        .then(({ lead, result }) => {
+          $('d-name').textContent = lead.name;
+          $('d-sub').textContent = `${lead.role} @ ${lead.company}`;
+
+          if (!result || result.status !== 'processed') {
+            const msg = result?.status === 'error'
+              ? `Processing failed: ${esc(result.reason || 'Unknown error')}`
+              : 'Not yet processed. Click <strong>⚡ Process All</strong>.';
+            $('d-body').innerHTML = `<p style="color:var(--text-muted);font-size:13px">${msg}</p>`;
+            return;
+          }
+
+          const color = scoreColor(result.score);
+          $('d-body').innerHTML = `
+            <div class="section">
+              <div class="section-title">Score</div>
+              <div class="score-hero">
+                <div class="score-big" style="color:${color}">${result.score}</div>
+                <span class="badge ${result.category}" style="font-size:13px;padding:5px 14px">${result.category}</span>
+              </div>
+            </div>
+            <div class="section">
+              <div class="section-title">Qualification Reason</div>
+              <div class="reason-box">${esc(result.reason)}</div>
+            </div>
+            <div class="section">
+              <div class="section-title">Lead Info</div>
+              <div class="info-grid">
+                <div class="info-item"><div class="info-label">Email</div><div class="info-value">${esc(lead.email)}</div></div>
+                <div class="info-item"><div class="info-label">Industry</div><div class="info-value">${esc(lead.industry)}</div></div>
+                <div class="info-item"><div class="info-label">Role</div><div class="info-value">${esc(lead.role)}</div></div>
+                <div class="info-item"><div class="info-label">Company</div><div class="info-value">${esc(lead.company)}</div></div>
+              </div>
+            </div>
+            <div class="section">
+              <div class="section-title">Generated Outreach</div>
+              <div class="email-card">
+                <div class="email-subject">📧 ${esc(result.subject)}</div>
+                <div class="email-body">${esc(result.body)}</div>
+              </div>
+            </div>`;
+        })
+        .catch(err => { $('d-body').innerHTML = `<p style="color:var(--red)">Error: ${esc(err.message)}</p>`; });
+    }
+
+    function closeDrawer() { drawer.classList.remove('open'); overlay.classList.remove('open'); document.body.style.overflow = ''; }
+    $('close-drawer').addEventListener('click', closeDrawer);
+    overlay.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+    /* ── init ─────────────────────────────────────────────── */
+    loadConfig();
+    loadAll();
+  </script>
+</body>
+</html>
